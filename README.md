@@ -21,7 +21,9 @@ L'audio non lascia mai il computer: tutta l'analisi avviene in locale.
 
 Generi di riferimento: Pop, Rock, Metal, Argent Metal, Elettronica/Dance, Hip-hop/Trap, R&B/Soul, Acustica/Folk, Jazz, Classica/Orchestrale, Colonna sonora, Ambient/Lo-fi.
 
-Il profilo **Argent Metal** (lo stile creato da Mick Gordon per *Doom*) è ricavato dalle misure di tre brani di riferimento: *Rip & Tear* e *BFG Division* di Mick Gordon e *Rebirth* di Andromida.
+Il profilo **Argent Metal** (lo stile creato da Mick Gordon per *Doom*) è ricavato dalle misure di sette brani di riferimento: *Rip & Tear*, *BFG Division*, *Cyberdemon*, *Hellwalker*, *Harbinger* e *Demonic Corruption* di Mick Gordon, e *Rebirth* di Andromida. Poiché il genere alterna sezioni piene e sezioni spoglie, il controllo del timbro sulle singole sezioni è più tollerante che negli altri generi.
+
+I file FLAC con copertina o tag fuori norma (per esempio quelli scritti da alcuni programmi per DJ) vengono letti comunque: l'app ignora i metadati e analizza solo l'audio.
 
 Gli intervalli per genere sono **convenzioni indicative**, non regole: un valore fuori intervallo è un punto da ascoltare, non un errore certo. Lo strumento trova problemi tecnici misurabili e non giudica composizione, arrangiamento o esecuzione.
 

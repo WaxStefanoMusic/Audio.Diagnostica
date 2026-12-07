@@ -310,14 +310,17 @@ const BANDS=[
   {id:'air',name:'Aria',hz:[10000,20000],lab:'10–20 kHz'}];
 const P=(name,lufs,plr,lra,bands,opt)=>Object.assign({name,lufs,plr,lra,bands,lowMono:true,balMax:1.5},opt||{});
 /* lufs: loudness integrato; plr: picco reale − loudness; lra: escursione di loudness;
+   secTol: di quanti dB una sezione può superare l'intervallo di una banda prima di essere segnalata (3 se assente);
    bands: livello di ogni banda in dB rispetto all'energia totale 20 Hz–20 kHz */
 const GENRES={
   pop:P('Pop',[-12,-7],[7,12],[3,9],[[-16,-6],[-6,-1.5],[-13,-6],[-13,-5],[-19,-9],[-25,-13],[-36,-19]]),
   rock:P('Rock',[-13,-8],[8,13],[4,10],[[-22,-9],[-7,-2],[-12,-5],[-11,-4],[-17,-8],[-24,-13],[-36,-19]]),
   metal:P('Metal',[-11,-6],[6,11],[3,8],[[-22,-9],[-8,-2],[-12,-5],[-11,-4],[-16,-7],[-23,-12],[-35,-18]]),
-  /* Argent Metal: ricavato da tre brani di riferimento (Mick Gordon, «Rip & Tear» e «BFG Division»;
-     Andromida, «Rebirth») con un margine attorno ai valori misurati. Sub e bassi dominanti, medio-bassi scavati. */
-  argent:P('Argent Metal',[-10,-5],[5,11],[2,13],[[-9,-2],[-7,-1.5],[-19,-10],[-15,-7],[-17,-9],[-22,-12],[-32,-20]]),
+  /* Argent Metal: ricavato da sette brani di riferimento (Mick Gordon: «Rip & Tear», «BFG Division», «Cyberdemon»,
+     «Hellwalker», «Harbinger», «Demonic Corruption»; Andromida: «Rebirth») con un margine attorno ai valori misurati.
+     Sub e bassi dominanti, medio-bassi scavati, dinamica molto variabile da un brano all'altro.
+     secTol più largo: il genere alterna sezioni piene e sezioni spoglie (solo riff, soli synth). */
+  argent:P('Argent Metal',[-14,-5],[5,15],[2,18],[[-12,-2],[-7,-1],[-19,-8],[-15,-6],[-17,-9],[-24,-12],[-32,-20]],{secTol:6}),
   edm:P('Elettronica / Dance',[-10,-5],[5,10],[2,8],[[-12,-3],[-6,-1.5],[-15,-7],[-14,-6],[-20,-10],[-25,-13],[-35,-18]]),
   hiphop:P('Hip-hop / Trap',[-11,-6],[6,11],[3,8],[[-11,-2],[-6,-1],[-15,-7],[-14,-6],[-20,-10],[-26,-14],[-37,-20]]),
   rnb:P('R&B / Soul',[-13,-8],[8,13],[4,10],[[-13,-4],[-6,-1.5],[-14,-6],[-13,-5],[-20,-10],[-26,-14],[-37,-20]]),
@@ -507,11 +510,12 @@ function diagnose(m,g){
       add('dyn',1,...span(a,b),'Sezione molto più bassa del resto','Livello medio '+nf(v)+' LUFS, cioè '+nf(m.I-v)+' LU sotto la media del brano.','Se non è voluto, alza questa sezione di qualche dB con l’automazione.');}}
   else if(m.lra<g.lra[0]&&m.dur>(m.capture?90:30))add('dyn',1,null,null,'Poca variazione tra le sezioni','L’escursione di loudness è '+nf(m.lra)+' LU (abituale per '+g.name+': '+g.lra[0]+'–'+g.lra[1]+' LU): strofe e ritornelli hanno quasi lo stesso volume.','Lascia respirare l’arrangiamento: strofe 1–2 dB più basse dei ritornelli.');
   /* timbro */
+  const sec=g.secTol||3;
   BANDS.forEach((bd,b)=>{const v=m.shares[b],[lo,hi]=g.bands[b];
     if(v>hi){const T=TONE_HI[bd.id];add('tone',v-hi>3?2:1,null,null,T[0],T[1]+' Misurato: '+nf(v)+' dB, intervallo '+lo+' … '+hi+' dB.',T[2],bd.lab);}
     else if(v<lo&&v>-190){const T=TONE_LO[bd.id];add('tone',1,null,null,T[0],T[1]+' Misurato: '+nf(v)+' dB, intervallo '+lo+' … '+hi+' dB.',T[2],bd.lab);}
-    for(const [a,c] of top(boolRuns(m.nW,w=>m.activeW[w]&&m.shareW[w*7+b]>hi+3,3,1),3,r=>r[1]-r[0])){let mx=-200;for(let w=a;w<=c;w++)if(m.shareW[w*7+b]>mx)mx=m.shareW[w*7+b];const T=TONE_HI[bd.id];
-      add('tone',mx>hi+6?2:1,...span(a,c),T[0]+' in questa sezione','In questo tratto la banda '+bd.lab+' arriva a '+nf(mx)+' dB, cioè '+nf(mx-hi)+' dB sopra l’intervallo del genere.',T[2],bd.lab);}});
+    for(const [a,c] of top(boolRuns(m.nW,w=>m.activeW[w]&&m.shareW[w*7+b]>hi+sec,3,1),3,r=>r[1]-r[0])){let mx=-200;for(let w=a;w<=c;w++)if(m.shareW[w*7+b]>mx)mx=m.shareW[w*7+b];const T=TONE_HI[bd.id];
+      add('tone',mx>hi+sec+3?2:1,...span(a,c),T[0]+' in questa sezione','In questo tratto la banda '+bd.lab+' arriva a '+nf(mx)+' dB, cioè '+nf(mx-hi)+' dB sopra l’intervallo del genere.',T[2],bd.lab);}});
   for(const r of m.reson)add('tone',1,null,null,'Possibile risonanza a '+fHz(r.f),'Nello spettro medio c’è un picco stretto di '+nf(r.d)+' dB rispetto alle frequenze vicine. Può essere una risonanza di stanza o strumento, oppure una nota tenuta a lungo.','Ascolta con una campana stretta su '+fHz(r.f)+'; se disturba, attenua 2–4 dB con Q alto.',fHz(r.f));
   if(m.cutoff)add('tone',1,null,null,'Banda limitata a circa '+fHz(m.cutoff),'Sopra questa frequenza lo spettro si interrompe di colpo: è tipico di un file compresso (MP3, AAC) o di una sorgente ricampionata.','Per mix e master riparti da file non compressi (WAV, FLAC).',fHz(m.cutoff));
   /* stereo */
@@ -554,6 +558,21 @@ function sniffRate(buf,name){
         if(ver!==1&&layer!==0&&sri!==3&&bri!==15&&bri!==0)return ({3:[44100,48000,32000],2:[22050,24000,16000],0:[11025,12000,8000]})[ver][sri];}}}
   }catch(e){}
   return null;
+}
+/* FLAC: il decodificatore del browser rifiuta l'intero file se un blocco di metadati (copertina, tag)
+   è fuori norma, anche quando l'audio è integro. Per l'analisi servono solo STREAMINFO e l'audio:
+   restituisce una copia senza gli altri blocchi (e senza un eventuale tag ID3 in testa), o null se non serve. */
+function flacClean(buf){
+  try{const b=new Uint8Array(buf);let o=0;
+    if(b.length>10&&b[0]===0x49&&b[1]===0x44&&b[2]===0x33)o=10+(((b[6]&127)<<21)|((b[7]&127)<<14)|((b[8]&127)<<7)|(b[9]&127))+((b[5]&16)?10:0);
+    if(b.length<o+42||b[o]!==0x66||b[o+1]!==0x4C||b[o+2]!==0x61||b[o+3]!==0x43)return null;
+    let p=o+4,si=-1,last=false,extra=o>0;
+    while(!last){if(p+4>b.length)return null;last=(b[p]&128)!==0;const t=b[p]&127,len=(b[p+1]<<16)|(b[p+2]<<8)|b[p+3];
+      if(t===0&&len===34&&si<0)si=p;else extra=true;p+=4+len;}
+    if(si<0||p>=b.length||!extra)return null;
+    const out=new Uint8Array(42+(b.length-p));out.set([0x66,0x4C,0x61,0x43]);out.set(b.subarray(si,si+38),4);out[4]=0x80;out.set(b.subarray(p),42);
+    return out.buffer;
+  }catch(e){return null;}
 }
 async function decode(buf,name){
   const want=sniffRate(buf,name);const rates=[];if(want&&want>=8000&&want<=192000)rates.push(want);rates.push(48000);
@@ -618,7 +637,10 @@ async function load(buf,name,blob,demo){
   $('fileline').replaceChildren(h('strong',null,name),' ',h('span',null,'decodifica in corso…'));
   try{player.pause();}catch(e){}
   try{
-    const ab=await decode(buf,name);if(run!==state.run)return;
+    let src=flacClean(buf)||buf,ab;
+    try{ab=await decode(src,name);}catch(e){if(src===buf)throw e;src=buf;ab=await decode(buf,name);}
+    if(run!==state.run)return;
+    if(src!==buf)blob=new Blob([src],{type:'audio/flac'});
     const chs=[ab.getChannelData(0)];if(ab.numberOfChannels>1)chs.push(ab.getChannelData(1));
     $('fileline').replaceChildren(h('strong',null,name),' ',h('span',null,'analisi in corso…'));
     const m=await measure(chs,ab.sampleRate,setProg,()=>run===state.run);if(run!==state.run)return;
