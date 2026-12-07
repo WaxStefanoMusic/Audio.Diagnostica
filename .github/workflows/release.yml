@@ -1,0 +1,57 @@
+# A ogni aggiornamento del ramo main compila app e plugin, crea l'installer e
+# pubblica una nuova release. Le app installate la trovano e si aggiornano da sole.
+name: Build e release
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'LICENSE'
+      - '.gitignore'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Numero di versione
+        id: version
+        shell: pwsh
+        run: |
+          # VERSION contiene major.minor.patch; il terzo numero diventa quello della build
+          $parts = (Get-Content VERSION -TotalCount 1).Trim().Split('.')
+          $version = "$($parts[0]).$($parts[1]).$env:GITHUB_RUN_NUMBER"
+          "version=$version" >> $env:GITHUB_OUTPUT
+          Write-Host "Versione $version"
+
+      - name: Inno Setup
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup -y --no-progress
+          }
+
+      - name: Compila e crea l'installer
+        shell: pwsh
+        run: ./scripts/build.ps1 -Version ${{ steps.version.outputs.version }} -Installer
+
+      - name: Pubblica la release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = '${{ steps.version.outputs.version }}'
+          gh release create "v$version" "build/installer/AudioDiagnostica-Setup.exe" `
+            --title "Audio Diagnostica $version" `
+            --generate-notes `
+            --target $env:GITHUB_SHA
