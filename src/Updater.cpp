@@ -200,6 +200,24 @@ bool Updater::downloadInstaller (const juce::String& url, juce::int64 expectedSi
     return true;
 }
 
+/** Vero se questa copia dell'app e' stata installata con /CURRENTUSER (registrata sotto HKCU). */
+static bool installedForCurrentUserOnly()
+{
+   #if JUCE_WINDOWS
+    const auto location = juce::WindowsRegistry::getValue (
+        R"(HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Uninstall\)"
+        R"({8D1F6C0A-5B7E-4E0B-9C55-A1D10A6D1A57}_is1\InstallLocation)").unquoted().trim();
+
+    if (location.isEmpty() || ! juce::File::isAbsolutePath (location))
+        return false;
+
+    return juce::File (location)
+           == juce::File::getSpecialLocation (juce::File::currentExecutableFile).getParentDirectory();
+   #else
+    return false;
+   #endif
+}
+
 bool Updater::install()
 {
     juce::File file;
@@ -214,7 +232,13 @@ bool Updater::install()
     }
 
     // /NOCLOSEAPPLICATIONS: l'installer non deve mai chiudere un DAW aperto.
-    return file.existsAsFile()
-        && file.startAsProcess ("/SILENT /SUPPRESSMSGBOXES /NOCLOSEAPPLICATIONS /NORESTART /AUTOUPDATE");
+    juce::String arguments ("/SILENT /SUPPRESSMSGBOXES /NOCLOSEAPPLICATIONS /NORESTART /AUTOUPDATE");
+
+    // Una copia installata per il solo utente resta tale: senza questo l'installer
+    // chiederebbe i privilegi di amministratore e farebbe una seconda installazione.
+    if (installedForCurrentUserOnly())
+        arguments << " /CURRENTUSER";
+
+    return file.existsAsFile() && file.startAsProcess (arguments);
 }
 }
