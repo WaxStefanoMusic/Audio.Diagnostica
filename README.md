@@ -19,7 +19,9 @@ L'audio non lascia mai il computer: tutta l'analisi avviene in locale.
 | Stereo | canali in controfase, bassi non centrati, sbilanciamento sinistra/destra |
 | Tecnici | buchi di segnale, finale troncato, silenzi lunghi, DC offset |
 
-Generi di riferimento: Pop, Rock, Metal, Elettronica/Dance, Hip-hop/Trap, R&B/Soul, Acustica/Folk, Jazz, Classica/Orchestrale, Colonna sonora, Ambient/Lo-fi.
+Generi di riferimento: Pop, Rock, Metal, Argent Metal, Elettronica/Dance, Hip-hop/Trap, R&B/Soul, Acustica/Folk, Jazz, Classica/Orchestrale, Colonna sonora, Ambient/Lo-fi.
+
+Il profilo **Argent Metal** (lo stile creato da Mick Gordon per *Doom*) è ricavato dalle misure di tre brani di riferimento: *Rip & Tear* e *BFG Division* di Mick Gordon e *Rebirth* di Andromida.
 
 Gli intervalli per genere sono **convenzioni indicative**, non regole: un valore fuori intervallo è un punto da ascoltare, non un errore certo. Lo strumento trova problemi tecnici misurabili e non giudica composizione, arrangiamento o esecuzione.
 

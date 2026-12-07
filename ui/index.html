@@ -315,6 +315,9 @@ const GENRES={
   pop:P('Pop',[-12,-7],[7,12],[3,9],[[-16,-6],[-6,-1.5],[-13,-6],[-13,-5],[-19,-9],[-25,-13],[-36,-19]]),
   rock:P('Rock',[-13,-8],[8,13],[4,10],[[-22,-9],[-7,-2],[-12,-5],[-11,-4],[-17,-8],[-24,-13],[-36,-19]]),
   metal:P('Metal',[-11,-6],[6,11],[3,8],[[-22,-9],[-8,-2],[-12,-5],[-11,-4],[-16,-7],[-23,-12],[-35,-18]]),
+  /* Argent Metal: ricavato da tre brani di riferimento (Mick Gordon, «Rip & Tear» e «BFG Division»;
+     Andromida, «Rebirth») con un margine attorno ai valori misurati. Sub e bassi dominanti, medio-bassi scavati. */
+  argent:P('Argent Metal',[-10,-5],[5,11],[2,13],[[-9,-2],[-7,-1.5],[-19,-10],[-15,-7],[-17,-9],[-22,-12],[-32,-20]]),
   edm:P('Elettronica / Dance',[-10,-5],[5,10],[2,8],[[-12,-3],[-6,-1.5],[-15,-7],[-14,-6],[-20,-10],[-25,-13],[-35,-18]]),
   hiphop:P('Hip-hop / Trap',[-11,-6],[6,11],[3,8],[[-11,-2],[-6,-1],[-15,-7],[-14,-6],[-20,-10],[-26,-14],[-37,-20]]),
   rnb:P('R&B / Soul',[-13,-8],[8,13],[4,10],[[-13,-4],[-6,-1.5],[-14,-6],[-13,-5],[-20,-10],[-26,-14],[-37,-20]]),
@@ -488,7 +491,7 @@ function diagnose(m,g){
   /* livello */
   if(m.clipTotal>=3){for(const [a,b] of boolRuns(m.nB,i=>m.clipB[i]>0,1,5)){let c=0;for(let i=a;i<=b;i++)c+=m.clipB[i];if(c<2)continue;const d=(b-a+1)/10;
     add('level',c/d>=5||c>=50?3:c>=5?2:1,a/10,(b+1)/10,'Clipping: '+c+(c===1?' picco tagliato':' picchi tagliati'),'La forma d’onda è tagliata al livello massimo ('+nf(m.sp)+' dBFS): si sente come distorsione dura sui transienti.','Abbassa il livello prima del limiter o dell’esportazione in questo punto. Se è un clipper voluto, verifica a orecchio che non sfrigoli.');}}
-  if(m.tp>0)add('level',2,m.tpTime,m.tpTime+0.5,'Picco reale oltre 0 dBFS ('+nf(m.tp)+' dBTP)','Tra un campione e l’altro il segnale supera il fondo scala: convertitori e codifica MP3/AAC possono distorcere.','Imposta il limiter in modalità true peak con tetto a −1 dBTP.');
+  if(m.tp>0)add('level',2,m.tpTime,m.tpTime+0.5,'Picco reale oltre 0 dBFS ('+nf(m.tp,m.tp<0.05?2:1)+' dBTP)','Tra un campione e l’altro il segnale supera il fondo scala: convertitori e codifica MP3/AAC possono distorcere.','Imposta il limiter in modalità true peak con tetto a −1 dBTP.');
   else if(m.tp>-1)add('level',1,m.tpTime,m.tpTime+0.5,'Poco margine sui picchi ('+nf(m.tp)+' dBTP)','Le piattaforme di streaming consigliano di restare sotto −1 dBTP per evitare distorsione dopo la codifica.','Abbassa il tetto del limiter a −1 dBTP.');
   if(m.I>g.lufs[1])add('level',m.I-g.lufs[1]>3?2:1,null,null,'Volume medio molto alto ('+nf(m.I)+' LUFS)','È sopra l’intervallo abituale per '+g.name+' ('+nf(g.lufs[0],0)+' … '+nf(g.lufs[1],0)+' LUFS). Le piattaforme di streaming normalizzano intorno a −14 LUFS: il brano verrà abbassato senza guadagnare impatto.','Riduci la spinta nel limiter e recupera dinamica.');
   else if(m.I<g.lufs[0])add('level',g.lufs[0]-m.I>4?2:1,null,null,'Volume medio basso ('+nf(m.I)+' LUFS)','È sotto l’intervallo abituale per '+g.name+' ('+nf(g.lufs[0],0)+' … '+nf(g.lufs[1],0)+' LUFS): accanto ad altri brani dello stesso genere suonerà più debole.','Alza il livello sul master con un limiter, controllando che la dinamica resti nell’intervallo.');
